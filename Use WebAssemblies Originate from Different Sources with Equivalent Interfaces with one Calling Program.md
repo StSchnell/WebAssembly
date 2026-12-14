@@ -1,6 +1,6 @@
 # Use WebAssemblies Originate from Different Sources with Equivalent Interfaces with one Calling Program
 
-This article focuses on the development of WebAssemblies (Wasm) with equivalent interfaces, but with different compilers. Their uniform use is also considered, with one calling program. For this purpose as examples a Wasm is coded in C and compiled via [emscripten](https://emscripten.org/) and another Wasm in [Rust](https://www.rust-lang.org/). Both Wasm files have the same interface. On this way the Wasm file can be exchanged. This means that both, the C Wasm and the Rust Wasm file, can be used with the same calling program, in this case on Java base via [Chicory](https://chicory.dev/) and TypeScript base with [Deno](https://deno.com/). This implementation shows that with a clever definition of the interface to the Wasm functions, the programming language or tool chain is irrelevant, which has built the Wasm. One calling program can be used to call Wasm functions that originate from different sources.
+This article focuses on the development of WebAssemblies (Wasm) with equivalent interfaces, but with different compilers. Their uniform use is also considered, with one calling program. For this purpose as examples a Wasm is coded in C and compiled via [emscripten](https://emscripten.org/) and another Wasm in [Rust](https://www.rust-lang.org/). Both Wasm files have the same interface. On this way the Wasm file can be exchanged. This means that both, the C Wasm and the Rust Wasm file, can be used with the same calling program, in this case on Java base via [Endive](https://endive.run/). This implementation shows that with a clever definition of the interface to the Wasm functions, the programming language or tool chain is irrelevant, which has built the Wasm. One calling program can be used to call Wasm functions that originate from different sources.
 
 ![Approach of standardized interfaces](https://github.com/StSchnell/WebAssembly/blob/main/images/wasmStandardizesInterface.png)
 
@@ -107,8 +107,8 @@ function executeWasm(fileName) {
   try {
 
     const file = new java.io.File(fileName);
-    const module = com.dylibso.chicory.wasm.Parser.parse(file);
-    const instance = com.dylibso.chicory.runtime.Instance.builder(module).build();
+    const module = run.endive.wasm.Parser.parse(file);
+    const instance = run.endive.runtime.Instance.builder(module).build();
 
     const malloc = instance.export("malloc");
     const free = instance.export("free");
@@ -157,10 +157,10 @@ function main() {
 main();
 ```
 
-The Chicory Java archives are named in the class path with the Rhino engine.
+The Endive Java archives are named in the class path with the Rhino engine.
 
 ```
-java -cp ".:rhino-1.7.15.jar:runtime-1.1.0.jar:wasm-1.1.0.jar:log-1.1.0.jar:wasi-1.1.0.jar" org.mozilla.javascript.tools.shell.Main wasmTest.js
+java -cp ".:rhino-1.7.15.jar:runtime-1.3.0.jar:wasm-1.3.0.jar:log-1.3.0.jar:wasi-1.3.0.jar" org.mozilla.javascript.tools.shell.Main wasmTest.js
 
 ```
 
@@ -171,13 +171,13 @@ The [Java Shell tool (JShell)](https://docs.oracle.com/en/java/javase/23/jshell/
 The explanations above also apply to this code, which is really very similar. The Chicory Java archives are named here in the class path with the environment command.
 
 ```java
-/env --class-path .:log-1.1.0.jar:runtime-1.1.0.jar:wasi-1.1.0.jar:wasm-1.1.0.jar
+/env --class-path .:log-1.3.0.jar:runtime-1.3.0.jar:wasi-1.3.0.jar:wasm-1.3.0.jar
 
-import com.dylibso.chicory.runtime.ExportFunction;
-import com.dylibso.chicory.runtime.Instance;
-import com.dylibso.chicory.runtime.Memory;
-import com.dylibso.chicory.wasm.Parser;
-import com.dylibso.chicory.wasm.WasmModule;
+import run.endive.runtime.ExportFunction;
+import run.endive.runtime.Instance;
+import run.endive.runtime.Memory;
+import run.endive.wasm.Parser;
+import run.endive.wasm.WasmModule;
 import java.io.File;
 
 void executeWasm(String fileName) {
@@ -237,77 +237,6 @@ main();
 jshell wasmTest.jsh
 ```
 
-## Call with Deno
-
-[Deno](https://github.com/denoland/deno) is a modern runtime for JavaScript, [TypeScript](https://github.com/microsoft/TypeScript) and WebAssembly.
-
-```typescript
-async function executeWasm(fileName: string): void {
-
-  try {
-
-    const wasmCode: Uint8Array = await Deno.readFile(fileName);
-    const wasmModule = new WebAssembly.Module(wasmCode);
-    const wasmInstance = new WebAssembly.Instance(wasmModule);
-    const { add, subtract, hello, malloc, free } = wasmInstance.exports;
-
-    const memory: WebAssembly.Memory = wasmInstance.exports.memory;
-    if (memory.buffer.byteLength < (256 * 65536)) {
-      const diff: number = (256 * 65536) - memory.buffer.byteLength;
-      const pages: number = Math.floor(diff / 65536);
-      memory.grow(pages);
-    }
-
-    const addResult: number = add(17, 25);
-    console.log(addResult);
-
-    const subResult: number = subtract(32, 16);
-    console.log(subResult);
-
-    const name: Uint8Array = (new TextEncoder()).encode("Stefan");
-    const ptrName: number = malloc(name.length);
-
-    const mem = new DataView(memory.buffer);
-    for (let i = 0; i < name.length; i++) {
-      mem.setUint8(ptrName + i,  name[i] || 0)
-    }
-
-    const ptrResult: number = malloc(128);
-
-    hello(ptrName, name.length, ptrResult);
-
-    let end: number = ptrResult;
-    while (mem.getUint8(end) !== 0) {
-      end++
-    }
-
-    console.log(
-      (new TextDecoder()).decode(mem.buffer.slice(ptrResult, end))
-    );
-
-    free(ptrResult);
-    free(ptrName);
-
-  } catch(exception) {
-    console.log(exception);
-  }
-
-}
-
-function main(): void {
-  const wasmNames: string[] = [
-    "wasmTest2.rs.wasm",  // (memory (;0;) 17)
-    "wasmTest2.c.wasm"    // (memory (;0;) 258 258)
-  ]
-  wasmNames.forEach( function(wasmName: string): void {
-    executeWasm(wasmName);
-  });
-}
-
-main();
-```
-
 ## Conclusion
 
-A smart definition of functions and their interfaces of a Wasm can ensure simple interchangeability, regardless of the origin of the Wasm. With emscripten it is very easy to convert C / C++ functions into Wasm. With Rust it is possible to build new developments and compile it into Wasm too. With Chicory and Deno it is very easy to test or use these Wasm files. This makes it easy to combine existing code and new functionalities. And the equivalent interface approach makes it possible to exchange Wasm files, regardless which compiler they were built with.
-
+A smart definition of functions and their interfaces of a Wasm can ensure simple interchangeability, regardless of the origin of the Wasm. With emscripten it is very easy to convert C / C++ functions into Wasm. With Rust it is possible to build new developments and compile it into Wasm too. With Endive it is very easy to test or use these Wasm files. This makes it easy to combine existing code and new functionalities. And the equivalent interface approach makes it possible to exchange Wasm files, regardless which compiler they were built with.
