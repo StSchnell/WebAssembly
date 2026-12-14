@@ -48,7 +48,7 @@ void hello(char* name, char* result) {
 }
 ```
 
-Below is a simple test program with [Rhino JavaScript](https://github.com/mozilla/rhino) and [Chicory](https://chicory.dev/).
+Below is a simple test program with [Rhino JavaScript](https://github.com/mozilla/rhino) and [Endive](https://endive.run/).
 
 ```javascript
 function main() {
@@ -56,8 +56,8 @@ function main() {
   try {
 
     var file = new java.io.File("./helloWorld.wasm");
-    var module = com.dylibso.chicory.wasm.Parser.parse(file);
-    var instance = com.dylibso.chicory.runtime.Instance.builder(module).build();
+    var module = run.endive.wasm.Parser.parse(file);
+    var instance = run.endive.runtime.Instance.builder(module).build();
 
     var malloc = instance.export("malloc");
     var free = instance.export("free");
