@@ -168,7 +168,7 @@ java -cp ".:rhino-1.7.15.jar:runtime-1.3.0.jar:wasm-1.3.0.jar:log-1.3.0.jar:wasi
 
 The [Java Shell tool (JShell)](https://docs.oracle.com/en/java/javase/23/jshell/introduction-jshell.html) is an interactive tool for the Java programming language and prototyping Java code.
 
-The explanations above also apply to this code, which is really very similar. The Chicory Java archives are named here in the class path with the environment command.
+The explanations above also apply to this code, which is really very similar. The Endive Java archives are named here in the class path with the environment command.
 
 ```java
 /env --class-path .:log-1.3.0.jar:runtime-1.3.0.jar:wasi-1.3.0.jar:wasm-1.3.0.jar
